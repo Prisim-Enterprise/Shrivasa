@@ -28,6 +28,8 @@ const patches = [
   ["style:ne,children:/*#__PURE__*/ l(`span`,{\"aria-hidden\":`true`,style:{display:`flex`},dangerouslySetInnerHTML:{__html:sn}", "style:{...ne,display:`none`},children:/*#__PURE__*/ l(`span`,{\"aria-hidden\":`true`,style:{display:`flex`},dangerouslySetInnerHTML:{__html:sn}"],
   ["optionTitles:[`For Sale`,`For Rent`]", "optionTitles:[`Ongoing`,`Completed`]"],
   ["return`For Sale`", "return`Ongoing`"], ["return`For Rent`", "return`Completed`"],
+  ["[`Austin, Texas`,`San Diego, CA`,`Scottsdale, Arizona`,`Raleigh, NC`,`Seattle, WA`,`Denver, CO`]", JSON.stringify(Object.values(places))],
+  ["(u===`rent`?[[`0-2500`,`Up to $2,500 / month`],[`2500-4000`,`$2,500–$4,000 / month`],[`4000-999999999`,`$4,000+ / month`]]:[[`0-500000`,`Up to $500,000`],[`500000-1000000`,`$500,000–$1,000,000`],[`1000000-999999999`,`$1,000,000+`]])", "[]"],
   ["| Aurelia.uk Journal`", "| Shrivasa Journal`"], ["| Aurelia.uk`,viewport", "| Shrivasa`,viewport"],
 ];
 // the "Made in Framer" badge: never rendered
@@ -36,6 +38,33 @@ for (const file of find("site/_fu/sites", /script_main[^/\\]*\.mjs$/)) {
   if (!re.test(code)) console.log("badge render call not found in", file);
   writeFileSync(file, code.replace(re, "0"));
 }
+// The theme's Terms page repeats its privacy text; this is the Terms copy (to be reviewed by the business)
+const termsText = {
+  "Privacy Overview": "Using This Website",
+  "At Aurelia, your privacy is our priority. This Privacy Policy outlines how we handle your personal information when you interact with our website and services.": "These terms govern your use of the Shrivasa Realty & Developers website. By using the site you agree to them.",
+  "Information We Collect": "About Our Projects",
+  "We may collect various types of information, including:": "Project details on this website are shared for general information:",
+  "- Personal Information (such as your name, email, and company)": "- Layouts, sizes, amenities and prices may change without notice",
+  "- Details about projects submitted via forms": "- Images are indicative and may not show the final development",
+  "- Usage data (including pages visited, duration of visits, and browser type)": "- Availability of plots and farm houses is confirmed only by our team",
+  "Usage of Your Data": "Enquiries and Bookings",
+  "We utilize your information to:": "When you contact us through this website:",
+  "- Address inquiries and deliver services": "- A site visit and written confirmation are needed before any booking",
+  "- Enhance our website and overall user experience": "- Payment plans and approvals are shared by our team directly",
+  "- Share updates or pertinent information": "- Nothing on this website is a binding offer",
+  "- Evaluate website performance": "- Please confirm all details with our team before paying",
+  "Data Sharing Practices": "Intellectual Property",
+  "We do not sell or trade your personal information. We may share data with trusted third-party service providers solely as needed to facilitate our operations.": "Text, logos and images on this website belong to Shrivasa Realty & Developers or its partners and may not be copied without permission.",
+  "Data Security Measures": "Limitation of Liability",
+  "We employ robust security measures to safeguard your information against unauthorized access, disclosure, or misuse.": "We take care to keep this website accurate, but we are not liable for losses from relying on it without confirming the details with us.",
+  "Cookies and Tracking Technologies": "Changes to These Terms",
+  "Our website may utilize cookies to enhance user experience and analyze site traffic. You can manage cookie preferences through your browser settings.": "We may update these terms from time to time. Continued use of the website means you accept the updated terms.",
+  "Your Rights Regarding Data": "Your Responsibilities",
+  "You are entitled to:": "When using this website you agree to:",
+  "- Request access to your personal data": "- Provide accurate information in your enquiries",
+  "- Request corrections or deletions of your data": "- Not misuse or try to disrupt the website",
+  "- Opt out of receiving communications from us": "- Not copy or republish our content without permission",
+};
 const used = new Set(), patched = new Set(), skipKeys = new Set(["data-framer-name", "name", "className", "layoutId"]);
 for (const file of find("site/_fu/sites", /\.mjs$/)) {
   if (/\/(framer|react|motion|rolldown-runtime|script_main)\.[^/\\]*$/.test(file.replaceAll("\\", "/"))) continue;
@@ -47,7 +76,8 @@ for (const file of find("site/_fu/sites", /\.mjs$/)) {
     if (!n || typeof n.type !== "string") return;
     const v = n.type === "Literal" ? n.value : n.type === "TemplateLiteral" && !n.expressions.length ? n.quasis[0].value.cooked : null;
     if (typeof v === "string") {
-      if (Object.hasOwn(text, v) && !skipKeys.has(key)) { edits.push([n.start, n.end, JSON.stringify(text[v])]); used.add(v); }
+      const dict = file.includes("b0wofLf3") && Object.hasOwn(termsText, v) ? termsText : text;
+      if (Object.hasOwn(dict, v) && !skipKeys.has(key)) { edits.push([n.start, n.end, JSON.stringify(dict[v])]); used.add(v); }
       else if (key === "children" && v === "you@example.com") edits.push([n.start, n.end, JSON.stringify(company.email)]);
       // contact form choices
       else if (key === "title" && file.includes("UE7qX1") && ["Buy", "Sell", "Rent"].includes(v))
@@ -160,16 +190,26 @@ rewrite("BNiWTjY8s", projects.length, (item, i) => {
   photo(item, "s0zuNYP_S", x.slug, details[x.slug].second, `Surroundings of ${x.title}`);
   set("oHczgpqoG", `${x.title}: ${x.kind}, ${x.location}. ${x.highlight}.`);
 });
+const postPhotos = {
+  "villa-plots-or-farmland": ["shrivasa-palm-greens", "palm-heaven-galllery-5.jpeg"],
+  "what-to-check-before-buying-a-plot": ["svv-montana-vista", "banner-5.jpg"],
+  "life-at-mango-dew": ["mango-dew", "gallery-1.jpg"],
+  "inside-heritage-city": ["heritage-city", "1.jpg"],
+  "natural-farming-at-bhusiri": ["bhusiri", "dew-banner.jpg"],
+  "design-and-turnkey-services": ["mango-dew", "highlights.jpg"],
+};
 rewrite("CxpMIDvY5", posts.length, (item, i) => {
   const [title, slug, tag, excerpt, sections] = posts[i], set = (k, v) => item.set(k, val(12, v));
   oldSlugs.blog.push(item.get("a6H7LsP6X").v);
   set("KbL4e8Px3", title); set("a6H7LsP6X", slug); set("kuotQtLVu", tag); set("thYP_qWgH", excerpt); set("OckW_vyju", "2 min read");
   set("S3DOeLveD", "Shrivasa Team"); set("KtImr_Oj7", company.full);
-  image(item, "TJk_VJCml", company.name, "/brand/icon.png"); image(item, "CgrGHFps0", title);
+  image(item, "TJk_VJCml", company.name, "/brand/icon.png");
+  photo(item, "CgrGHFps0", ...postPhotos[slug], title);
   item.set("L8brf4He3", val(11, JSON.stringify([1, ...sections.flatMap(([h, body]) => [[4, "h2", null, [5, h]], [4, "p", null, [5, body]]])])));
 });
 
 // the three featured cards on the home page have their photos written into the page code
+const avatars = ["SI2Borm8fovrFghM3SYL4j9dr94", "y0arjPdzhTFwDhODt1bLXww9s", "Ebh1vghWmjhBeWevcR0z0pIzTU", "6uQQJT9MlNUlHJ7VGVbkLxL9IIs", "CmxPmlXnUe4Tk5HNajihEWeTpKw"];
 const featured = ["1J7zIg2KIVuULevmJ8Ky9GDKr3g", "HguiDf4Jp03G05HxSysXkUFTqI4", "pERefXI8X7fWlNEtAqRIMG9kE"];
 for (const file of find("site/_fu/sites", /QoO8ZVGA.*[.]mjs$/)) {
   let code = read(file);
@@ -180,6 +220,26 @@ for (const file of find("site/_fu/sites", /QoO8ZVGA.*[.]mjs$/)) {
   });
   writeFileSync(file, code);
 }
+// the theme's own property filter carries its sample listings; the filter injected below replaces it
+for (const file of find("site/_fu/sites", /jABrOM[^/\\]*\.mjs$/)) {
+  const code = read(file), re = /const records=\[.*?\];/s;
+  if (!re.test(code)) console.log("sample listings not found in", file);
+  writeFileSync(file, code.replace(re, "const records=[];"));
+}
+// every other photo still in the page code is the template's stock imagery: use the projects' own photos
+// (the small round portraits become the logo mark)
+const pool = projects.flatMap((x) => readdirSync(`brand/projects/${x.slug}`).map((f, i) => [i, `/brand/projects/${x.slug}/${f}`]))
+  .sort((a, b) => a[0] - b[0]).map((x) => x[1]).filter((u) => !/test\.jpg$/.test(u));
+const stock = new Map();
+for (const file of find("site/_fu/sites", /\.mjs$/)) {
+  let code = read(file);
+  code = code.replace(/https:\/\/framerusercontent[.]com\/images\/([A-Za-z0-9]+)[.](?:png|jpe?g|webp)(?:[?][A-Za-z0-9=&;_-]*)?/g, (all, id) => {
+    if (!stock.has(id)) stock.set(id, avatars.includes(id) ? "/brand/icon.png" : pool[stock.size % pool.length]);
+    return stock.get(id);
+  });
+  writeFileSync(file, code);
+}
+console.log("template images replaced:", stock.size);
 const pageData = JSON.stringify({ details, company, titles: Object.fromEntries(projects.map((x) => [x.slug, x.title])) }).replaceAll("<", "\u003c");
 writeFileSync("site/brand/data.js", `window.SHRIVASA=${pageData};`);
 
@@ -193,6 +253,8 @@ const css = `<style>
 .framer-86oltq,.framer-dnm4ah,.framer-1xwk9g2,.framer-1dmsd86,.framer-tge6s7,.framer-1y9zddp{display:none!important}
 .shrivasa-hidden{display:none!important}
 #__framer-badge-container,.__framer-badge{display:none!important}
+/* the theme's footer link to its 404 page */
+a[href$="/404"]{display:none!important}
 /* project details section */
 #main [data-framer-name="Property gallery"]{display:none!important}
 #sv-details{width:100%;box-sizing:border-box;padding:80px max(20px,calc((100% - 1280px)/2));background:#f7f2ec;color:#17171b;font-family:Inter,sans-serif;font-size:16px;line-height:1.55}
