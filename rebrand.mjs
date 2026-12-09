@@ -34,8 +34,6 @@ const patches = [
   // search: "all" status by default, and the location and type lists only offer what exists for the chosen status
   ["function an({style:e,resultsPath", "const SV=" + searchData + ";function an({style:e,resultsPath"],
   ["{type:`hidden`,name:`status`,value:u}", "{type:`hidden`,name:`status`,value:u===`all`?``:u}"],
-  ["c(`select`,{name:`location`,", "c(`select`,{key:u,name:`location`,"],
-  ["r.map(e=>/*#__PURE__*/ l(`option`,{value:e,children:e},e))", "SV.filter(p=>u===`all`||p.status===u).map(p=>p.location).filter((v,i,a)=>a.indexOf(v)===i).map(e=>/*#__PURE__*/ l(`option`,{value:e,children:e},e))"],
   ["c(`select`,{name:`type`,", "c(`select`,{key:u,name:`type`,"],
   ["[`Farmland`,`Villa Plots`,`Township`,`Eco Living`].map(e=>/*#__PURE__*/ l(`option`,{value:e.toLowerCase(),children:e},e))", "SV.filter(p=>u===`all`||p.status===u).map(p=>p.type).filter((v,i,a)=>a.indexOf(v)===i).map(e=>/*#__PURE__*/ l(`option`,{value:e,children:e.split(` `).map(w=>w[0].toUpperCase()+w.slice(1)).join(` `)},e))"],
   ["{name:`price`,\"aria-label\"", "{\"aria-label\""],
@@ -79,6 +77,9 @@ for (const file of find("site/_fu/sites", /\.mjs$/)) {
   if (/\/(framer|react|motion|rolldown-runtime|script_main)\.[^/\\]*$/.test(file.replaceAll("\\", "/"))) continue;
   let code = read(file);
   const before = code;
+  // search form: the Location dropdown becomes a single keyword box (name, place or type)
+  code = code.replace(/\/\*#__PURE__\*\/ c\(`label`,\{style:g,children:\[`Location`,[\s\S]*?\]\}\)\]\}\),(?=\/\*#__PURE__\*\/ c\(`label`,\{style:g,children:\[`Type`)/,
+    "/*#__PURE__*/ c(`label`,{style:g,children:[`Search`,/*#__PURE__*/ l(`input`,{type:`search`,name:`q`,placeholder:`Project name or place`,\"aria-label\":`Search projects`,autoComplete:`off`,style:{..._,cursor:`text`,minHeight:32}})]}),");
   patches.forEach(([a, b], i) => { if (code.includes(a)) { patched.add(i); code = code.replaceAll(a, b); } });
   const edits = [];
   (function walk(n, key) {
@@ -292,11 +293,12 @@ a[href$="/404"]{display:none!important}
 .sv-zoom img{max-width:92vw;max-height:90vh;display:block}
 .sv-zoom::backdrop{background:rgba(0,0,0,.85)}
 </style>`;
-const records = projects.map((x) => ({ slug: x.slug, status: x.done ? "completed" : "ongoing", type: x.type, location: x.location }));
+const records = projects.map((x) => ({ slug: x.slug, status: x.done ? "completed" : "ongoing", type: x.type, location: x.location, text: [x.title, x.location, x.type, x.kind, x.size].join(" ").toLowerCase() }));
 // replaces the template's search filter on the projects page
 const filter = `<script>(()=>{const records=${JSON.stringify(records)};
 const apply=()=>{if(!/\\/properties\\/?$/.test(location.pathname))return;const q=new URLSearchParams(location.search);const grids=document.querySelectorAll('[id="aurelia-properties-grid"]');if(!grids.length)return;let n=0;
-for(const r of records){const ok=["status","type","location"].every(k=>!q.get(k)||q.get(k)===r[k]);if(ok)n++;grids.forEach(g=>g.querySelectorAll('a[href*="'+r.slug+'"]').forEach(a=>{let el=a;while(el.parentElement!==g&&el.parentElement.children.length===1)el=el.parentElement;el.classList.toggle("shrivasa-hidden",!ok)}))}
+const words=(q.get("q")||"").toLowerCase().split(/[\\s,]+/).filter(Boolean);
+for(const r of records){const ok=["status","type","location"].every(k=>!q.get(k)||q.get(k)===r[k])&&(!words.length||words.some(w=>r.text.includes(w)));if(ok)n++;grids.forEach(g=>g.querySelectorAll('a[href*="'+r.slug+'"]').forEach(a=>{let el=a;while(el.parentElement!==g&&el.parentElement.children.length===1)el=el.parentElement;el.classList.toggle("shrivasa-hidden",!ok)}))}
 document.querySelectorAll('[id="aurelia-result-count"] .framer-text').forEach(e=>{const t=n+(n===1?" project":" projects");if(e.textContent!==t)e.textContent=t});
 document.querySelectorAll('[id="aurelia-no-property-results"]').forEach(e=>{e.style.display=n?"none":"flex";e.style.height=n?"0px":"auto";e.style.opacity=n?"0":"1"})};
 let raf=0;new MutationObserver(()=>{raf||(raf=requestAnimationFrame(()=>{raf=0;apply()}))}).observe(document.documentElement,{childList:true,subtree:true});apply()})()</script>`;
