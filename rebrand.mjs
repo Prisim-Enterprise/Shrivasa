@@ -30,6 +30,12 @@ const patches = [
   ["return`For Sale`", "return`Ongoing`"], ["return`For Rent`", "return`Completed`"],
   ["| Aurelia.uk Journal`", "| Shrivasa Journal`"], ["| Aurelia.uk`,viewport", "| Shrivasa`,viewport"],
 ];
+// the "Made in Framer" badge: never rendered
+for (const file of find("site/_fu/sites", /script_main[^/\\]*\.mjs$/)) {
+  const code = read(file), re = /\w+\(document\.getElementById\(`__framer-badge-container`\),\w+\(\w+,\{\},\w+\(\w+\(\(\)=>import\(`\.\/PX9hIOIVM[^`]*`\)\)\)\)\)/;
+  if (!re.test(code)) console.log("badge render call not found in", file);
+  writeFileSync(file, code.replace(re, "0"));
+}
 const used = new Set(), patched = new Set(), skipKeys = new Set(["data-framer-name", "name", "className", "layoutId"]);
 for (const file of find("site/_fu/sites", /\.mjs$/)) {
   if (/\/(framer|react|motion|rolldown-runtime|script_main)\.[^/\\]*$/.test(file.replaceAll("\\", "/"))) continue;
@@ -186,8 +192,7 @@ const css = `<style>
 /* plots have no bedroom or bathroom counts */
 .framer-86oltq,.framer-dnm4ah,.framer-1xwk9g2,.framer-1dmsd86,.framer-tge6s7,.framer-1y9zddp{display:none!important}
 .shrivasa-hidden{display:none!important}
-/* phones: keep the badge clear of the full-width buttons at the bottom of the menu */
-@media (max-width:809px){#__framer-badge-container{bottom:92px!important}}
+#__framer-badge-container,.__framer-badge{display:none!important}
 /* project details section */
 #main [data-framer-name="Property gallery"]{display:none!important}
 #sv-details{width:100%;box-sizing:border-box;padding:80px max(20px,calc((100% - 1280px)/2));background:#f7f2ec;color:#17171b;font-family:Inter,sans-serif;font-size:16px;line-height:1.55}
@@ -245,6 +250,12 @@ for (const file of find("site", /index\.html$/)) {
     // cached copy of the old project and journal data
     .replace(/<script type="framer\/handover"[^>]*>.*?<\/script>/s, "")
     .replace(/<link[^>]*rel="(?:icon|apple-touch-icon)"[^>]*>/g, "")
+    // Framer branding: comments, generator tag, editor-bar loader, analytics script
+    .replace(/<!-- (?:Made in Framer|Published)[^>]*-->\s*/g, "")
+    .replace(/<meta name="generator"[^>]*>\s*/g, "")
+    .replace(/<script>try\{if\(localStorage\.getItem\("__framer_force_showing_editorbar_since"\)\).*?<\/script>\s*/s, "")
+    .replace(/<script async src="https:\/\/events\.framer\.com[^>]*><\/script>\s*/g, "")
+    .replace(/@supports \(z-index:calc\(infinity\)\)\{#__framer-badge-container\{[^}]*\}\}#__framer-badge-container\{[^}]*\}/g, "")
     .replace(/<script>\(\(\)=>\{window\.__aureliaPropertyFilterCleanup.*?<\/script>/gs, "")
     .replace("</head>", `<link rel="icon" href="/brand/icon.png">${css}</head>`);
   // Drop the pre-rendered old text so the browser renders the page from the updated code
@@ -255,6 +266,15 @@ for (const file of find("site", /index\.html$/)) {
     if (!depth) { end = open + m.index; break; }
   }
   html = html.slice(0, start) + '<div id="main">' + html.slice(end);
+  const badge = html.indexOf('<div id="__framer-badge-container">');
+  if (badge >= 0) {
+    let d = 0, stop = html.length;
+    for (const m of html.slice(badge).matchAll(/<div|<\/div>/g)) {
+      d += m[0] === "</div>" ? -1 : 1;
+      if (!d) { stop = badge + m.index + 6; break; }
+    }
+    html = html.slice(0, badge) + html.slice(stop);
+  }
   writeFileSync(file, html.replace("</body>", `${filter}<script src="/brand/data.js"></script><script src="/brand/details.js"></script></body>`));
 }
 
