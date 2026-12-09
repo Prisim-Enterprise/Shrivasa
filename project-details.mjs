@@ -33,8 +33,8 @@ export const details = {
   },
   bhusiri: {
     // their page reuses the Mango Dew banner (with its signboard), so it is left out here
-    main: "henryleester-house-5696510_1280.webp", second: "chriszwettler-cow-6683996_1280.webp", video: "h-nCZqyfTno",
-    gallery: ["henryleester-house-5696510_1280.webp", "chriszwettler-cow-6683996_1280.webp"],
+    main: "henryleester-house-5696510_1280.webp", second: "modern-house.png", video: "h-nCZqyfTno",
+    gallery: ["henryleester-house-5696510_1280.webp", "modern-house.png"],
     facts: [["Type", "Premium Eco-Living Community"], ["Focus", "Sustainable living and natural farming"], ["Highlights", "Food forestry, wellness and forest views"], ["Plantations", "Mango, avocado, coconut, lemon, sandalwood, teak and more"]],
     highlights: ["Natural farming and food forestry with millets, pulses, fruits and medicinal plants", "Fruit plantations including mango, coconut, banana, avocado, lemon, mosambi and custard apple", "Timber plantations: sandalwood, teak, mahogany, silver oak and Hebbevu", "Bordered by scenic forest landscapes"],
     amenities: ["Solar street lights", "Cottage stay", "Drip irrigation", "Kadgal stone roads", "Eco-friendly housing", "Hassle-free maintenance"],
