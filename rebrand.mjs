@@ -77,9 +77,9 @@ for (const file of find("site/_fu/sites", /\.mjs$/)) {
   if (/\/(framer|react|motion|rolldown-runtime|script_main)\.[^/\\]*$/.test(file.replaceAll("\\", "/"))) continue;
   let code = read(file);
   const before = code;
-  // search form: the Location dropdown becomes a single keyword box (name, place or type)
+  // search form: the Location dropdown filters by place and also matches nearby words (e.g. "Mysore" finds both Mysore projects)
   code = code.replace(/\/\*#__PURE__\*\/ c\(`label`,\{style:g,children:\[`Location`,[\s\S]*?\]\}\)\]\}\),(?=\/\*#__PURE__\*\/ c\(`label`,\{style:g,children:\[`Type`)/,
-    "/*#__PURE__*/ c(`label`,{style:g,children:[`Search`,/*#__PURE__*/ l(`input`,{type:`search`,name:`q`,placeholder:`Project name or place`,\"aria-label\":`Search projects`,autoComplete:`off`,style:{..._,cursor:`text`,minHeight:32}})]}),");
+    "/*#__PURE__*/ c(`label`,{style:g,children:[`Location`,/*#__PURE__*/ c(`select`,{key:u,name:`q`,\"aria-label\":`Project location`,defaultValue:``,style:_,children:[/*#__PURE__*/ l(`option`,{value:``,children:`All locations`}),SV.filter(p=>u===`all`||p.status===u).map(p=>p.location).filter((v,i,a)=>a.indexOf(v)===i).map(e=>/*#__PURE__*/ l(`option`,{value:e,children:e},e))]})]}),");
   patches.forEach(([a, b], i) => { if (code.includes(a)) { patched.add(i); code = code.replaceAll(a, b); } });
   const edits = [];
   (function walk(n, key) {
