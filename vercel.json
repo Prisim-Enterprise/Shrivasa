@@ -1,0 +1,17 @@
+{
+  "framework": null,
+  "buildCommand": "node rebrand.mjs && node bake.mjs",
+  "outputDirectory": "site",
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/_fu/cms/:path*",
+      "destination": "/api/range?file=:path*"
+    }
+  ],
+  "functions": {
+    "api/range.js": {
+      "includeFiles": "cmsdata/**"
+    }
+  }
+}
