@@ -230,7 +230,7 @@ for (const file of find("site/_fu/sites", /jABrOM[^/\\]*\.mjs$/)) {
 // (the small round portraits become the logo mark)
 const pool = projects.flatMap((x) => readdirSync(`brand/projects/${x.slug}`).map((f, i) => [i, `/brand/projects/${x.slug}/${f}`]))
   .sort((a, b) => a[0] - b[0]).map((x) => x[1]).filter((u) => !/test\.jpg$/.test(u));
-const keep = ["LaYIU85eHuPeKgKzkFDCgoAEdE"]; // the home page hero photo stays as it was
+const keep = ["LaYIU85eHuPeKgKzkFDCgoAEdE", "wOxEj4jSGNUQkk513qkGpSIYJk"]; // the home page hero photo and the dark overlay on top of it stay as they were
 const stock = new Map();
 for (const file of find("site/_fu/sites", /\.mjs$/)) {
   let code = read(file);
@@ -242,6 +242,7 @@ for (const file of find("site/_fu/sites", /\.mjs$/)) {
   writeFileSync(file, code);
 }
 console.log("template images replaced:", stock.size);
+if (process.env.SHOW_STOCK) console.log([...stock].map(([id, u]) => id + " -> " + u).join(String.fromCharCode(10)));
 const pageData = JSON.stringify({ details, company, titles: Object.fromEntries(projects.map((x) => [x.slug, x.title])) }).replaceAll("<", "\u003c");
 writeFileSync("site/brand/data.js", `window.SHRIVASA=${pageData};`);
 
