@@ -5,8 +5,8 @@
   "cleanUrls": true,
   "rewrites": [
     {
-      "source": "/_fu/cms/:path*",
-      "destination": "/api/range?file=:path*"
+      "source": "/_fu/cms/(.*)",
+      "destination": "/api/range?file=$1"
     }
   ],
   "functions": {
