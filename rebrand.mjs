@@ -266,15 +266,10 @@ for (const file of find("site", /index\.html$/)) {
     if (!depth) { end = open + m.index; break; }
   }
   html = html.slice(0, start) + '<div id="main">' + html.slice(end);
-  const badge = html.indexOf('<div id="__framer-badge-container">');
-  if (badge >= 0) {
-    let d = 0, stop = html.length;
-    for (const m of html.slice(badge).matchAll(/<div|<\/div>/g)) {
-      d += m[0] === "</div>" ? -1 : 1;
-      if (!d) { stop = badge + m.index + 6; break; }
-    }
-    html = html.slice(0, badge) + html.slice(stop);
-  }
+  // the badge container holds only the badge; the next <script> follows it
+  const badge = html.indexOf('<div id="__framer-badge-container">'), tail = html.indexOf("<script", badge);
+  if (badge >= 0 && tail > badge) html = html.slice(0, badge) + html.slice(tail);
+  else console.log("badge container not removed in", file);
   writeFileSync(file, html.replace("</body>", `${filter}<script src="/brand/data.js"></script><script src="/brand/details.js"></script></body>`));
 }
 
