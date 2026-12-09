@@ -230,10 +230,12 @@ for (const file of find("site/_fu/sites", /jABrOM[^/\\]*\.mjs$/)) {
 // (the small round portraits become the logo mark)
 const pool = projects.flatMap((x) => readdirSync(`brand/projects/${x.slug}`).map((f, i) => [i, `/brand/projects/${x.slug}/${f}`]))
   .sort((a, b) => a[0] - b[0]).map((x) => x[1]).filter((u) => !/test\.jpg$/.test(u));
+const keep = ["LaYIU85eHuPeKgKzkFDCgoAEdE"]; // the home page hero photo stays as it was
 const stock = new Map();
 for (const file of find("site/_fu/sites", /\.mjs$/)) {
   let code = read(file);
   code = code.replace(/https:\/\/framerusercontent[.]com\/images\/([A-Za-z0-9]+)[.](?:png|jpe?g|webp)(?:[?][A-Za-z0-9=&;_-]*)?/g, (all, id) => {
+    if (keep.includes(id)) return all;
     if (!stock.has(id)) stock.set(id, avatars.includes(id) ? "/brand/icon.png" : pool[stock.size % pool.length]);
     return stock.get(id);
   });
