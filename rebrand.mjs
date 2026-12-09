@@ -13,6 +13,7 @@ const find = (dir, re) => readdirSync(dir, { recursive: true }).filter((f) => re
 const read = (f) => readFileSync(f, "utf8");
 
 // ---------- 1. page code ----------
+const searchData = JSON.stringify(projects.map((x) => ({ status: x.done ? "completed" : "ongoing", type: x.type, location: x.location })));
 const places = { "Austin, Texas": "Ramanagara", "San Diego, CA": "North Bengaluru", "Scottsdale, Arizona": "Hassan", "Raleigh, NC": "Karnataka", "Seattle, WA": "Mysore Expressway", "Denver, CO": "Mysore Highway" };
 const patches = [
   // animated counters on the home page
@@ -20,8 +21,8 @@ const patches = [
   ["un(2e3,(e,t)=>t?`2k+`:`${(e/1e3).toFixed(1)}k+`)", "un(6,e=>`${Math.round(e)}`)"],
   ["un(5,e=>`${Math.round(e)}+`,1.4)", "un(10,e=>`${Math.round(e)}+`,1.4)"],
   ["locations:r=[" + Object.keys(places).map((p) => `\`${p}\``).join(",") + "]", "locations:r=" + JSON.stringify(Object.values(places))],
-  ["f(`rent`),[ee,m]", "f(`ongoing`),[ee,m]"],
-  ["[`rent`,`buy`].map", "[`ongoing`,`completed`].map"],
+  ["f(`rent`),[ee,m]", "f(`all`),[ee,m]"],
+  ["[`rent`,`buy`].map", "[`all`,`ongoing`,`completed`].map"],
   ["[`Apartment`,`House`,`Villa`,`Loft`,`Townhouse`]", "[`Farmland`,`Villa Plots`,`Township`,`Eco Living`]"],
   ["{style:g,children:[`Price Range`", "{style:{display:`none`},children:[`Price Range`"],
   ["repeat(3, minmax(0,1fr)) auto", "repeat(2, minmax(0,1fr)) auto"],
@@ -30,6 +31,14 @@ const patches = [
   ["return`For Sale`", "return`Ongoing`"], ["return`For Rent`", "return`Completed`"],
   ["[`Austin, Texas`,`San Diego, CA`,`Scottsdale, Arizona`,`Raleigh, NC`,`Seattle, WA`,`Denver, CO`]", JSON.stringify(Object.values(places))],
   ["(u===`rent`?[[`0-2500`,`Up to $2,500 / month`],[`2500-4000`,`$2,500–$4,000 / month`],[`4000-999999999`,`$4,000+ / month`]]:[[`0-500000`,`Up to $500,000`],[`500000-1000000`,`$500,000–$1,000,000`],[`1000000-999999999`,`$1,000,000+`]])", "[]"],
+  // search: "all" status by default, and the location and type lists only offer what exists for the chosen status
+  ["function an({style:e,resultsPath", "const SV=" + searchData + ";function an({style:e,resultsPath"],
+  ["{type:`hidden`,name:`status`,value:u}", "{type:`hidden`,name:`status`,value:u===`all`?``:u}"],
+  ["c(`select`,{name:`location`,", "c(`select`,{key:u,name:`location`,"],
+  ["r.map(e=>/*#__PURE__*/ l(`option`,{value:e,children:e},e))", "SV.filter(p=>u===`all`||p.status===u).map(p=>p.location).filter((v,i,a)=>a.indexOf(v)===i).map(e=>/*#__PURE__*/ l(`option`,{value:e,children:e},e))"],
+  ["c(`select`,{name:`type`,", "c(`select`,{key:u,name:`type`,"],
+  ["[`Farmland`,`Villa Plots`,`Township`,`Eco Living`].map(e=>/*#__PURE__*/ l(`option`,{value:e.toLowerCase(),children:e},e))", "SV.filter(p=>u===`all`||p.status===u).map(p=>p.type).filter((v,i,a)=>a.indexOf(v)===i).map(e=>/*#__PURE__*/ l(`option`,{value:e,children:e.split(` `).map(w=>w[0].toUpperCase()+w.slice(1)).join(` `)},e))"],
+  ["{name:`price`,\"aria-label\"", "{\"aria-label\""],
   ["| Aurelia.uk Journal`", "| Shrivasa Journal`"], ["| Aurelia.uk`,viewport", "| Shrivasa`,viewport"],
 ];
 // the "Made in Framer" badge: never rendered
@@ -290,7 +299,7 @@ const apply=()=>{if(!/\\/properties\\/?$/.test(location.pathname))return;const q
 for(const r of records){const ok=["status","type","location"].every(k=>!q.get(k)||q.get(k)===r[k]);if(ok)n++;grids.forEach(g=>g.querySelectorAll('a[href*="'+r.slug+'"]').forEach(a=>{let el=a;while(el.parentElement!==g&&el.parentElement.children.length===1)el=el.parentElement;el.classList.toggle("shrivasa-hidden",!ok)}))}
 document.querySelectorAll('[id="aurelia-result-count"] .framer-text').forEach(e=>{const t=n+(n===1?" project":" projects");if(e.textContent!==t)e.textContent=t});
 document.querySelectorAll('[id="aurelia-no-property-results"]').forEach(e=>{e.style.display=n?"none":"flex";e.style.height=n?"0px":"auto";e.style.opacity=n?"0":"1"})};
-new MutationObserver(apply).observe(document.documentElement,{childList:true,subtree:true});apply()})()</script>`;
+let raf=0;new MutationObserver(()=>{raf||(raf=requestAnimationFrame(()=>{raf=0;apply()}))}).observe(document.documentElement,{childList:true,subtree:true});apply()})()</script>`;
 
 for (const [dir, list, fresh] of [["properties", oldSlugs.properties, projects.map((x) => x.slug)], ["blog", oldSlugs.blog, posts.map((x) => x[1])]]) {
   const shell = read(`site-original/${dir}/${list[0]}/index.html`);
